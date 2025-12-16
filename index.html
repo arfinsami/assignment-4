@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>TasteHub | Discover Delicious Foods</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+
+<body class="bg-gray-100 text-gray-900">
+
+    <!-- Header -->
+    <!-- Header -->
+    <header class="bg-white shadow sticky top-0 z-40">
+        <div class="max-w-6xl mx-auto px-4 py-4 flex items-center justify-center text-center">
+            <!-- Logo Section -->
+            <div class="flex items-center gap-3">
+                <img src="image/logo.png" alt="Logo" class="w-15 h-12 object-contain" />
+
+            </div>
+        </div>
+    </header>
+
+    <!-- Hero -->
+    <section class="relative bg-cover bg-center" style="background-image:url(image/page-title.jpg);">
+        <div class="bg-black/60">
+            <div class="max-w-6xl mx-auto px-4 py-20 text-center text-white">
+                <h1 class="text-4xl md:text-5xl font-bold mb-4">Discover Delicious Foods</h1>
+                <p class="text-gray-200 mb-8">Explore mouth-watering meals from around the world. From quick bites to traditional dishes, find food that matches your mood.</p>
+                <div class="flex max-w-xl mx-auto">
+                    <input id="searchInput" type="text" placeholder="Search food..." class="flex-1 px-4 py-3 rounded-l-lg text-black outline-none" />
+                    <button id="searchBtn" class="bg-yellow-500 px-6 py-3 rounded-r-lg font-semibold">Search</button>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Main -->
+    <main class="max-w-6xl mx-auto px-4 py-12">
+        <h2 class="text-2xl font-bold mb-6 text-center">Latest Recipes</h2>
+        <div id="recipes" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6"></div>
+    </main>
+
+    <!-- Modal -->
+    <div id="modal" class="fixed inset-0 bg-black/60 hidden items-center justify-center p-4 z-50">
+        <div class="bg-white max-w-lg w-full rounded-xl overflow-y-auto max-h-[90vh]">
+            <div class="p-4 border-b flex justify-between items-center">
+                <button id="closeModal" class="text-sm bg-red-500 text-white px-3 py-1 rounded">Close</button>
+                <h3 id="modalTitle" class="text-xl font-bold"></h3>
+
+            </div>
+            <div class="p-4 space-y-4">
+                <img id="modalImg" class="w-full rounded-lg" />
+                <p id="modalDesc" class="text-gray-700"></p>
+                <a id="modalYoutube" target="_blank" class="text-blue-600 underline">Watch on YouTube</a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Top Button -->
+    <button id="topBtn" class="hidden fixed bottom-6 right-6 bg-yellow-500 px-4 py-2 rounded-full shadow-lg">↑</button>
+
+    <!-- Footer -->
+    <footer class="bg-gray-900 text-gray-300 text-center py-6 mt-16">
+        © 2025 TasteHub Restaurant
+    </footer>
+
+    <script>
+        const recipesEl = document.getElementById('recipes');
+        const searchBtn = document.getElementById('searchBtn');
+        const searchInput = document.getElementById('searchInput');
+
+        const modal = document.getElementById('modal');
+        const modalTitle = document.getElementById('modalTitle');
+        const modalImg = document.getElementById('modalImg');
+        const modalDesc = document.getElementById('modalDesc');
+        const modalYoutube = document.getElementById('modalYoutube');
+        const closeModal = document.getElementById('closeModal');
+
+        const topBtn = document.getElementById('topBtn');
+
+        // Fetch meals
+        function fetchMeals(query = '') {
+            recipesEl.innerHTML = 'Loading...';
+            fetch(`https://www.themealdb.com/api/json/v1/1/search.php?s=${query}`)
+                .then(res => res.json())
+                .then(data => {
+                    recipesEl.innerHTML = '';
+                    if (!data.meals) {
+                        recipesEl.innerHTML = '<p class="col-span-full text-center">No meals found</p>';
+                        return;
+                    }
+                    data.meals.forEach(meal => createCard(meal));
+                });
+        }
+
+        // Create card
+        function createCard(meal) {
+            const card = document.createElement('div');
+            card.className = 'bg-white rounded-xl shadow hover:shadow-lg overflow-hidden cursor-pointer transition';
+
+            card.innerHTML = `
+    <img src="${meal.strMealThumb}" class="w-full h-40 object-cover">
+    <div class="p-4 space-y-1">
+      <h3 class="font-bold text-lg">${meal.strMeal}</h3>
+      <p class="text-sm text-gray-600">Category: ${meal.strCategory || 'N/A'}</p>
+      <p class="text-sm text-gray-600">Area: ${meal.strArea || 'Unknown'}</p>
+      <span class="inline-block mt-2 text-sm bg-yellow-500 px-3 py-1 rounded">View Details</span>
+    </div>
+  `;
+
+            card.addEventListener('click', () => openModal(meal.idMeal));
+            recipesEl.appendChild(card);
+        }
+
+        // Open modal
+        function openModal(id) {
+            fetch(`https://www.themealdb.com/api/json/v1/1/lookup.php?i=${id}`)
+                .then(res => res.json())
+                .then(data => {
+                    const meal = data.meals[0];
+                    modalTitle.innerText = meal.strMeal;
+                    modalImg.src = meal.strMealThumb;
+                    modalDesc.innerText = meal.strInstructions;
+                    modalYoutube.href = meal.strYoutube;
+                    modal.classList.remove('hidden');
+                    modal.classList.add('flex');
+                });
+        }
+
+        closeModal.addEventListener('click', () => {
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        });
+
+        // Search
+        searchBtn.addEventListener('click', () => fetchMeals(searchInput.value));
+
+        // Scroll top button
+        window.addEventListener('scroll', () => {
+            topBtn.style.display = window.scrollY > 300 ? 'block' : 'none';
+        });
+
+        topBtn.addEventListener('click', () => {
+            window.scrollTo({
+                top: 0,
+                behavior: 'smooth'
+            });
+        });
+
+        // Initial load
+        fetchMeals();
+    </script>
+
+</body>
+
+</html>
